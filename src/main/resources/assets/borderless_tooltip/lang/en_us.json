@@ -1,0 +1,6 @@
+{
+  "borderless_tooltip.configuration.title": "Borderless Tooltip",
+  "borderless_tooltip.configuration.section.borderless_tooltip.client.toml": "Client settings",
+  "borderless_tooltip.configuration.section.borderless_tooltip.client.toml.title": "Borderless Tooltip",
+  "borderless_tooltip.configuration.borderlessTooltips": "Allow tooltips outside the game window"
+}
