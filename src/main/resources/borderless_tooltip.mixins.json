@@ -8,8 +8,7 @@
     "GuiGraphicsExtractorMixin",
     "TooltipRenderUtilMixin",
     "ScissorStackMixin",
-    "VulkanTooltipSurfaceMixin",
-    "SDLEventHandlerMixin"
+    "VulkanTooltipSurfaceMixin"
   ],
   "injectors": {
     "defaultRequire": 1

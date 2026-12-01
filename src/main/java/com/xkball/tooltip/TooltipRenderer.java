@@ -1,12 +1,12 @@
 package com.xkball.tooltip;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.ScissorState;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.RenderPass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -85,7 +85,7 @@ public final class TooltipRenderer implements AutoCloseable {
         try {
             RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(Objects.requireNonNull(target.getColorTexture()), GuiRenderer.CLEAR_COLOR, Objects.requireNonNull(target.getDepthTexture()), 0.0);
             this.globals.update(target.width, target.height, game.optionsRenderState.glintStrength,
-                    game.shouldRenderLevel ? game.levelRenderState.gameTime : 0L, game.shouldRenderLevel ? game.levelRenderState.worldPartialTicks : 0.0F,
+                    minecraft.level == null ? 0L : minecraft.level.getGameTime(), minecraft.getDeltaTracker(),
                     game.optionsRenderState.menuBackgroundBlurriness, game.levelRenderState.cameraRenderState.pos, game.optionsRenderState.textureFiltering == TextureFilteringMethod.RGSS);
             RenderSystem.setShaderFog(this.noFog);
             minecraft.gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
