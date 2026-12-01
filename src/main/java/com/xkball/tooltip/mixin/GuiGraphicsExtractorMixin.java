@@ -34,33 +34,30 @@ import java.util.List;
 @Mixin(GuiGraphicsExtractor.class)
 @NullMarked
 abstract class GuiGraphicsExtractorMixin implements TooltipCapture {
-    
+
     @Shadow @Final private Minecraft minecraft;
     @Mutable @Shadow @Final private GuiRenderState guiRenderState;
     @Shadow @Final private Matrix3x2fStack pose;
     @Unique private boolean borderlessTooltip$measureBackground;
-    @Unique private @Nullable ScreenRectangle borderlessTooltip$tooltipBounds;
 
     @Unique
     private boolean borderlessTooltip$canDetach() {
-        return this.guiRenderState == this.minecraft.gameRenderer.gameRenderState().guiRenderState && TooltipWindows.enabled();
+        return this.guiRenderState == this.minecraft.gameRenderer.getGameRenderState().guiRenderState && TooltipWindows.enabled();
     }
 
-    @WrapMethod(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZLnet/minecraft/world/item/ItemStack;)V")
-    private void borderlessTooltip$tooltip(Font font, List<ClientTooltipComponent> lines, int xo, int yo, ClientTooltipPositioner positioner, @Nullable Identifier style, boolean extraSpaceAfterFirstLine, ItemStack tooltipStack, Operation<Void> original) {
+    @WrapMethod(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Lnet/minecraft/world/item/ItemStack;)V")
+    private void borderlessTooltip$tooltip(Font font, List<ClientTooltipComponent> lines, int xo, int yo, ClientTooltipPositioner positioner, @Nullable Identifier style, ItemStack tooltipStack, Operation<Void> original) {
         var state = this.guiRenderState;
-        var bounds = this.borderlessTooltip$tooltipBounds;
         boolean measuring = this.borderlessTooltip$measureBackground;
         try {
-            original.call(font, lines, xo, yo, positioner, style, extraSpaceAfterFirstLine, tooltipStack);
+            original.call(font, lines, xo, yo, positioner, style, tooltipStack);
         } finally {
             this.guiRenderState = state;
-            this.borderlessTooltip$tooltipBounds = bounds;
             this.borderlessTooltip$measureBackground = measuring;
         }
     }
 
-    @WrapOperation(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZLnet/minecraft/world/item/ItemStack;)V",
+    @WrapOperation(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Lnet/minecraft/world/item/ItemStack;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;positionTooltip(IIIIII)Lorg/joml/Vector2ic;"))
     private Vector2ic borderlessTooltip$position(ClientTooltipPositioner positioner, int width, int height, int x, int y, int tooltipWidth, int tooltipHeight, Operation<Vector2ic> original) {
         if (positioner == DefaultTooltipPositioner.INSTANCE && this.borderlessTooltip$canDetach()) {
@@ -70,7 +67,7 @@ abstract class GuiGraphicsExtractorMixin implements TooltipCapture {
         return original.call(positioner, width, height, x, y, tooltipWidth, tooltipHeight);
     }
 
-    @Inject(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;ZLnet/minecraft/world/item/ItemStack;)V",
+    @Inject(method = "tooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;IILnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipPositioner;Lnet/minecraft/resources/Identifier;Lnet/minecraft/world/item/ItemStack;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/tooltip/TooltipRenderUtil;extractTooltipBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIILnet/minecraft/resources/Identifier;)V"))
     private void borderlessTooltip$measureBackground(CallbackInfo ci) {
         this.borderlessTooltip$measureBackground = this.borderlessTooltip$canDetach();
@@ -88,7 +85,6 @@ abstract class GuiGraphicsExtractorMixin implements TooltipCapture {
         var state = TooltipWindows.capture(bounds);
         if (state != null) {
             this.guiRenderState = state;
-            this.borderlessTooltip$tooltipBounds = bounds;
         } else {
             int left = Math.clamp(bounds.left(), 0, Math.max(0, window.getGuiScaledWidth() - bounds.width()));
             int top = Math.clamp(bounds.top(), 0, Math.max(0, window.getGuiScaledHeight() - bounds.height()));
@@ -107,11 +103,5 @@ abstract class GuiGraphicsExtractorMixin implements TooltipCapture {
         int left = Mth.floor(centerX - halfWidth);
         int top = Mth.floor(centerY - halfHeight);
         return new ScreenRectangle(left, top, Mth.ceil(centerX + halfWidth) - left, Mth.ceil(centerY + halfHeight) - top);
-    }
-
-    @WrapMethod(method = "enableScissor")
-    private void borderlessTooltip$tooltipScissor(int x0, int y0, int x1, int y1, Operation<Void> original) {
-        if (this.borderlessTooltip$tooltipBounds == null) original.call(x0, y0, x1, y1);
-        else ScopedValue.where(TooltipCapture.SCISSOR_BOUNDS, this.borderlessTooltip$tooltipBounds).run(() -> original.call(x0, y0, x1, y1));
     }
 }

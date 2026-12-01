@@ -7,7 +7,6 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.client.event.FlipFrameEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -38,10 +37,5 @@ public final class BorderlessTooltip {
     @SubscribeEvent
     private static void onRenderFrame(RenderFrameEvent.Post event) {
         TooltipWindows.renderFrame();
-    }
-
-    @SubscribeEvent
-    private static void onFlipFrame(FlipFrameEvent event) {
-        TooltipWindows.afterSubmit();
     }
 }

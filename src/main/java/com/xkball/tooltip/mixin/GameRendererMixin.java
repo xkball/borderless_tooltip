@@ -4,7 +4,9 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.xkball.tooltip.TooltipRenderer;
 import com.xkball.tooltip.TooltipWindows;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.neoforged.neoforge.client.gui.PictureInPictureRendererRegistration;
@@ -27,6 +29,7 @@ import java.util.Objects;
 abstract class GameRendererMixin implements TooltipRenderer.Factory {
     @Shadow @Final private FeatureRenderDispatcher featureRenderDispatcher;
     @Shadow @Final private FogRenderer fogRenderer;
+    @Shadow @Final private SubmitNodeStorage submitNodeStorage;
     @Unique private @Nullable List<PictureInPictureRendererRegistration<?>> borderlessTooltip$pipRegistrations;
 
     @ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/client/ClientHooks;gatherPictureInPictureRenderers(Ljava/util/List;)Ljava/util/List;"))
@@ -37,10 +40,10 @@ abstract class GameRendererMixin implements TooltipRenderer.Factory {
 
     @Override
     public TooltipRenderer borderlessTooltip$createTooltipRenderer() {
-        return new TooltipRenderer(this.featureRenderDispatcher, Objects.requireNonNull(this.borderlessTooltip$pipRegistrations), this.fogRenderer.getBuffer(FogRenderer.FogMode.NONE));
+        return new TooltipRenderer(Minecraft.getInstance().renderBuffers().bufferSource(), this.submitNodeStorage, this.featureRenderDispatcher, Objects.requireNonNull(this.borderlessTooltip$pipRegistrations), this.fogRenderer.getBuffer(FogRenderer.FogMode.NONE));
     }
 
-    @ModifyExpressionValue(method = "processBlurEffect", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD, target = "Lnet/minecraft/client/renderer/GameRenderer;mainRenderTarget:Lcom/mojang/blaze3d/pipeline/RenderTarget;"))
+    @ModifyExpressionValue(method = "processBlurEffect", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getMainRenderTarget()Lcom/mojang/blaze3d/pipeline/RenderTarget;"))
     private RenderTarget borderlessTooltip$blurTarget(RenderTarget original) {
         return TooltipRenderer.renderTargetOr(original);
     }

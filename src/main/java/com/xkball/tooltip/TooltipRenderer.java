@@ -1,17 +1,18 @@
 package com.xkball.tooltip;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.ScissorState;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.RenderPass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.WindowRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -30,8 +31,8 @@ public final class TooltipRenderer implements AutoCloseable {
     private final GlobalSettingsUniform globals = new GlobalSettingsUniform();
     private final GpuBufferSlice noFog;
 
-    public TooltipRenderer(FeatureRenderDispatcher features, List<PictureInPictureRendererRegistration<?>> registrations, GpuBufferSlice noFog) {
-        this.renderer = new GuiRenderer(this.state, features, registrations);
+    public TooltipRenderer(MultiBufferSource.BufferSource buffers, SubmitNodeCollector nodes, FeatureRenderDispatcher features, List<PictureInPictureRendererRegistration<?>> registrations, GpuBufferSlice noFog) {
+        this.renderer = new GuiRenderer(this.state, buffers, nodes, features, registrations);
         this.noFog = noFog;
     }
 
@@ -75,29 +76,31 @@ public final class TooltipRenderer implements AutoCloseable {
     private void draw(TextureTarget target) {
         RenderSystem.assertOnRenderThread();
         var minecraft = Minecraft.getInstance();
-        var game = minecraft.gameRenderer.gameRenderState();
+        var game = minecraft.gameRenderer.getGameRenderState();
         var projection = RenderSystem.getProjectionMatrixBuffer();
         var projectionType = RenderSystem.getProjectionType();
         var fog = RenderSystem.getShaderFog();
         var lights = RenderSystem.getShaderLights();
         var globals = RenderSystem.getGlobalSettingsUniform();
-        var scissor = new ScissorState(RenderSystem.getScissorStateForRenderTypeDraws());
+        var scissor = RenderSystem.getScissorStateForRenderTypeDraws();
+        var clip = scissor.enabled() ? new ScreenRectangle(scissor.x(), scissor.y(), scissor.width(), scissor.height()) : null;
         try {
-            RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(Objects.requireNonNull(target.getColorTexture()), GuiRenderer.CLEAR_COLOR, Objects.requireNonNull(target.getDepthTexture()), 0.0);
+            RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(Objects.requireNonNull(target.getColorTexture()), GuiRenderer.CLEAR_COLOR, Objects.requireNonNull(target.getDepthTexture()), 1.0);
             this.globals.update(target.width, target.height, game.optionsRenderState.glintStrength,
-                    game.shouldRenderLevel ? game.levelRenderState.gameTime : 0L, game.shouldRenderLevel ? game.levelRenderState.worldPartialTicks : 0.0F,
+                    minecraft.level == null ? 0L : minecraft.level.getGameTime(), minecraft.getDeltaTracker(),
                     game.optionsRenderState.menuBackgroundBlurriness, game.levelRenderState.cameraRenderState.pos, game.optionsRenderState.textureFiltering == TextureFilteringMethod.RGSS);
             RenderSystem.setShaderFog(this.noFog);
-            minecraft.gameRenderer.lighting().setupFor(Lighting.Entry.ITEMS_3D);
+            minecraft.gameRenderer.getLighting().setupFor(Lighting.Entry.ITEMS_3D);
             RenderSystem.disableScissorForRenderTypeDraws();
-            this.renderer.render();
+            this.renderer.render(this.noFog);
             this.renderer.endFrame();
         } finally {
             RenderSystem.setProjectionMatrix(projection, projectionType);
             RenderSystem.setShaderFog(fog);
             RenderSystem.setShaderLights(lights);
             RenderSystem.setGlobalSettingsUniform(globals);
-            RenderSystem.getScissorStateForRenderTypeDraws().setFrom(scissor);
+            if (clip == null) scissor.disable();
+            else scissor.enable(clip.left(), clip.top(), clip.width(), clip.height());
         }
     }
 
