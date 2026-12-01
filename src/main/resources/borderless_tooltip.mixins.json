@@ -1,15 +1,12 @@
 {
   "required": true,
   "package": "com.xkball.tooltip.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "client": [
     "GameRendererMixin",
     "GuiRendererMixin",
-    "GuiGraphicsExtractorMixin",
-    "TooltipRenderUtilMixin",
-    "ScissorStackMixin",
-    "VulkanTooltipSurfaceMixin",
-    "SDLEventHandlerMixin"
+    "GuiGraphicsMixin",
+    "TooltipRenderUtilMixin"
   ],
   "injectors": {
     "defaultRequire": 1
